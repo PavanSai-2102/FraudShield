@@ -1,0 +1,25 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Large raw dataset (exceeds GitHub 100 MB file limit; download from Kaggle into data/)
+data/creditcard.csv
+
+# OS / IDE files
+.DS_Store
+.vscode/
+.idea/
+
+# Local-only project specification & internal planning docs
+ProblemStatement.md
+implementationPlan.md

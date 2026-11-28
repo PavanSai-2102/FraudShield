@@ -1,0 +1,8 @@
+{
+  "best_model_name": "Random Forest",
+  "selection_metric": "CV F1 (Mean)",
+  "cv_f1": 0.8540881065782582,
+  "cv_roc_auc": 0.9693667263048971,
+  "test_f1": 0.8255813953488372,
+  "test_roc_auc": 0.9485873338975759
+}
