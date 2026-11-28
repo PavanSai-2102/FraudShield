@@ -38,10 +38,13 @@ FraudShield/
 ├── src/
 │   ├── preprocess.py            # Deduplication, FraudFeatureEngineer, scaling, SMOTE helpers
 │   ├── train.py                 # Leak-free CV, GridSearchCV tuning & threshold utilities
-│   └── predict.py               # FraudPredictor inference & risk-level mapping
+│   ├── predict.py               # FraudPredictor inference & risk-level mapping
+│   └── track_experiments.py     # MLflow experiment, nested GridSearch & artifact logger
 ├── app/
 │   ├── main.py                  # FastAPI service (/health, /predict, /predict/batch)
 │   └── Dockerfile               # Container image configuration
+├── assets/
+│   └── mlflow_dashboard.png     # MLflow experiment comparison UI screenshot
 └── models/
     ├── best_model.joblib        # Saved tuned ImbPipeline (Random Forest)
     ├── metadata.json            # Optimal threshold (0.61), feature schema & test metrics
@@ -91,6 +94,31 @@ At the optimized `0.61` threshold, FraudShield achieves **93.33% precision** wit
 
 - **Top Global Drivers (`Mean |SHAP Value|`):** `V14` (`0.0627`), `V12` (`0.0570`), engineered `v12_x_v14` (`0.0552`), `V10` (`0.0503`), `V4` (`0.0493`), `V11` (`0.0416`), `V3` (`0.0353`), `V17` (`0.0316`), engineered `log_amount_x_v14` (`0.0277`), and engineered `v14_x_v17` (`0.0251`).
 - Local SHAP waterfall plots in [notebooks/06_explainability.ipynb](notebooks/06_explainability.ipynb) explain individual True Positive, False Positive, and True Negative decisions for compliance analyst review.
+
+---
+
+## MLflow Experiment Tracking
+
+All baseline experiments, hyperparameter search runs, model artifacts, evaluation plots, and custom operational metrics are tracked under the MLflow experiment **`fraudshield-model-comparison`**:
+
+- **Baseline Comparison Runs (3 runs):** `Logistic_Regression_Baseline`, `Random_Forest_Baseline`, and `XGBoost_Baseline` — logging all estimator hyperparameters, `cv_f1_mean`, `cv_f1_std`, `cv_roc_auc`, `test_precision`, `test_recall`, `test_f1`, `test_roc_auc`, `test_pr_auc`, and `training_time_sec`.
+- **Nested `GridSearchCV` Tuning:** Parent run `Random_Forest_GridSearchCV_Tuned` with best hyperparameters + **10 nested child runs** (`rf_grid_rank_01`–`rf_grid_rank_10`) for every grid candidate.
+- **Logged Model & Plot Artifacts:** Final tuned pipeline logged via `mlflow.sklearn.log_model()` (`best_model`), alongside `plots/shap_summary.png`, `plots/confusion_matrix.png`, and `plots/roc_curve.png` via `mlflow.log_artifact()`.
+- **Custom Metrics:** `optimal_threshold` (`0.61`), `false_positive_count` (`5`), and `false_positive_rate` (`0.00008826`).
+
+### Viewing the MLflow UI
+
+1. Populate the local MLflow tracking store (from the project root):
+   ```bash
+   python -m src.track_experiments
+   ```
+2. Start the MLflow tracking UI:
+   ```bash
+   mlflow ui --host 127.0.0.1 --port 5000
+   ```
+3. Open **http://127.0.0.1:5000** in your browser and select the **`fraudshield-model-comparison`** experiment.
+
+![MLflow Experiment Comparison Dashboard](assets/mlflow_dashboard.png)
 
 ---
 
