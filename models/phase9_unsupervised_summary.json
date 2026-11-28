@@ -1,0 +1,74 @@
+{
+  "Isolation Forest": {
+    "best_params": {
+      "n_estimators": 100,
+      "contamination": 0.002,
+      "max_features": 0.75
+    },
+    "optimal_norm_threshold": 0.74,
+    "test_metrics_native": {
+      "precision": 0.20689655172413793,
+      "recall": 0.3157894736842105,
+      "f1": 0.25,
+      "roc_auc": 0.9406725760403727,
+      "pr_auc": 0.14204260999065832,
+      "n_anomalies_detected": 145
+    },
+    "test_metrics_tuned": {
+      "precision": 0.19540229885057472,
+      "recall": 0.35789473684210527,
+      "f1": 0.2527881040892193,
+      "roc_auc": 0.940673040565085,
+      "pr_auc": 0.1418546400658463,
+      "n_anomalies_detected": 174
+    },
+    "training_time_sec": 62.79,
+    "mlflow_run_id": "e8b8fe56706348159f16510899520a6c"
+  },
+  "LOF": {
+    "best_params": {
+      "n_neighbors": 50,
+      "contamination": 0.001
+    },
+    "optimal_norm_threshold": 0.21,
+    "test_metrics_native": {
+      "precision": 0.5476190476190477,
+      "recall": 0.7263157894736842,
+      "f1": 0.6244343891402715,
+      "roc_auc": 0.9467398262120146,
+      "pr_auc": 0.5304891495309991,
+      "n_anomalies_detected": 126
+    },
+    "test_metrics_tuned": {
+      "precision": 0.6823529411764706,
+      "recall": 0.6105263157894737,
+      "f1": 0.6444444444444445,
+      "roc_auc": 0.9467398262120146,
+      "pr_auc": 0.5304891495309991,
+      "n_anomalies_detected": 85
+    },
+    "training_time_sec": 30.1,
+    "mlflow_run_id": "2c88e83c558a4287b27c75441deda6a4"
+  },
+  "DBSCAN": {
+    "best_params": {
+      "eps": 0.5128,
+      "min_samples": 5,
+      "pca_components": 3
+    },
+    "test_metrics": {
+      "eps": 0.5128,
+      "min_samples": 5,
+      "n_clusters": 11,
+      "silhouette_score": 0.627045775131755,
+      "precision": 0.1393596986817326,
+      "recall": 0.7789473684210526,
+      "f1": 0.2364217252396166,
+      "roc_auc": null,
+      "pr_auc": null,
+      "n_anomalies_detected": 531
+    },
+    "training_time_sec": 22.28,
+    "mlflow_run_id": "1d5620058c434b3f88981283cb21267c"
+  }
+}

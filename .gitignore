@@ -24,6 +24,7 @@ data/creditcard.csv
 ProblemStatement.md
 implementationPlan.md
 
-# MLflow local tracking store
+# MLflow & W&B local tracking stores
 mlruns/
 mlflow.db
+wandb/

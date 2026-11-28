@@ -15,6 +15,11 @@ seaborn>=0.13.0
 
 # Experiment tracking
 mlflow>=2.14.0
+wandb>=0.17.0
+
+# Deep learning
+torch>=2.3.0
+torchvision>=0.18.0
 
 # API deployment
 fastapi>=0.110.0

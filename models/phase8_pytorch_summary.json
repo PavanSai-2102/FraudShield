@@ -1,0 +1,47 @@
+{
+  "model_name": "PyTorch FraudNet",
+  "architecture": [
+    39,
+    128,
+    64,
+    32,
+    1
+  ],
+  "dropout_rates": [
+    0.3,
+    0.3,
+    0.2
+  ],
+  "optimizer": "Adam",
+  "learning_rate": 0.001,
+  "weight_decay": 1e-05,
+  "batch_size": 512,
+  "max_epochs": 100,
+  "epochs_trained": 36,
+  "early_stop_epoch": 26,
+  "pos_weight": 600.2715231788079,
+  "cv_f1_mean_at_0_50": 0.35239239295178837,
+  "cv_f1_std_at_0_50": 0.0632106466477933,
+  "cv_roc_auc_mean": 0.9701531640619738,
+  "cv_precision_mean_at_0_50": 0.22408493718683586,
+  "cv_recall_mean_at_0_50": 0.8597543859649124,
+  "cv_pr_auc_mean": 0.7349757331005728,
+  "optimal_threshold": 0.99,
+  "oof_f1_at_optimal_threshold": 0.7872611464968153,
+  "test_metrics_default_0_50": {
+    "precision": 0.1413793103448276,
+    "recall": 0.8631578947368421,
+    "f1": 0.24296296296296296,
+    "roc_auc": 0.9495070928278313,
+    "pr_auc": 0.6909893064065229
+  },
+  "test_metrics_optimal": {
+    "precision": 0.7956989247311828,
+    "recall": 0.7789473684210526,
+    "f1": 0.7872340425531915,
+    "roc_auc": 0.9495070928278313,
+    "pr_auc": 0.6909893064065229
+  },
+  "training_time_sec": 136.34,
+  "mlflow_run_id": "0c88f8da43314b9d8e603564f43e8a81"
+}

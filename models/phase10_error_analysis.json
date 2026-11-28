@@ -1,0 +1,21 @@
+{
+  "model_analyzed": "XGBoost",
+  "threshold": 0.94,
+  "false_positives": {
+    "count": 3,
+    "median_amount": 81.4,
+    "mean_v14": -5.541,
+    "mean_v17": -6.237,
+    "common_patterns": "Extreme negative V14/V17 PCA shifts mimicking fraud anomalies",
+    "business_impact": "Unnecessary manual review / temporary card friction"
+  },
+  "false_negatives": {
+    "count": 23,
+    "median_amount": 2.22,
+    "mean_v14": -1.046,
+    "mean_v17": 0.53,
+    "mean_prob": 0.165,
+    "common_patterns": "Subtle fraud cases closer to origin in V14/V17 space with near-normal amounts",
+    "business_impact": "Undetected fraud financial loss"
+  }
+}

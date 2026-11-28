@@ -1,6 +1,9 @@
 # FraudShield — Financial Transaction Fraud Detection System
 
-**FraudShield** is an end-to-end classical machine learning fraud detection system that classifies financial transactions as `fraud` or `legitimate`, handles extreme class imbalance (`0.1727%` fraud rate) without data leakage, explains predictions globally and locally with **SHAP**, and serves real-time predictions via **FastAPI** and **Docker**.
+[![Weights & Biases](https://img.shields.io/badge/Weights_%26_Biases-fraudshield--model--comparison-FFBE00?logo=weightsandbiases&logoColor=black)](https://wandb.ai)
+[![MLflow](https://img.shields.io/badge/MLflow-fraudshield--model--comparison-0194E2?logo=mlflow&logoColor=white)](#experiment-tracking-mlflow--weights--biases)
+
+**FraudShield** is an end-to-end machine learning & deep learning fraud detection system that classifies financial transactions as `fraud` or `legitimate`, handles extreme class imbalance (`0.1727%` fraud rate) without data leakage, benchmarks classical supervised, PyTorch MLP, unsupervised anomaly detectors, and stacking ensembles, explains predictions globally and locally with **SHAP**, and serves real-time predictions via **FastAPI** and **Docker**.
 
 ---
 
@@ -34,21 +37,36 @@ FraudShield/
 │   ├── 03_model_training.ipynb  # 5-fold Stratified CV comparison (LR, RF, XGBoost)
 │   ├── 04_tuning.ipynb          # GridSearchCV hyperparameter tuning (scoring='f1')
 │   ├── 05_evaluation.ipynb      # OOF threshold optimization, ROC, PR Curve, Confusion Matrix
-│   └── 06_explainability.ipynb  # Global & local SHAP beeswarm/bar/waterfall plots
+│   ├── 06_explainability.ipynb  # Global & local SHAP beeswarm/bar/waterfall plots
+│   ├── 07_pytorch_model.ipynb   # Phase 8: PyTorch FraudNet (class-weighted BCEWithLogitsLoss, 5-fold CV)
+│   ├── 08_unsupervised.ipynb    # Phase 9: Isolation Forest, DBSCAN, LOF anomaly baselines
+│   ├── 09_evaluation_suite.ipynb# Phase 10: Unified ModelEvaluator, ROC/PR overlays, FP/FN error analysis
+│   ├── 10_ensemble_stacking.ipynb# Phase 11: Two-level StackedEnsemble (LR meta-learner)
+│   └── 11_wandb_tracking.ipynb  # Phase 12: Weights & Biases tables, curves & artifact lineage
 ├── src/
 │   ├── preprocess.py            # Deduplication, FraudFeatureEngineer, scaling, SMOTE helpers
 │   ├── train.py                 # Leak-free CV, GridSearchCV tuning & threshold utilities
 │   ├── predict.py               # FraudPredictor inference & risk-level mapping
-│   └── track_experiments.py     # MLflow experiment, nested GridSearch & artifact logger
+│   ├── track_experiments.py     # MLflow experiment, nested GridSearch & artifact logger
+│   ├── pytorch_model.py         # FraudNet, FraudDataset, training & 5-fold CV utilities
+│   ├── unsupervised.py          # Isolation Forest, DBSCAN, LOF pipelines
+│   ├── evaluate.py              # ModelEvaluator class (CM, ROC, PR, thresholds, metrics)
+│   ├── ensemble.py              # StackedEnsemble & averaging/voting baselines
+│   └── wandb_tracker.py         # WandBTracker & artifact versioning
 ├── app/
 │   ├── main.py                  # FastAPI service (/health, /predict, /predict/batch)
 │   └── Dockerfile               # Container image configuration
 ├── assets/
-│   └── mlflow_dashboard.png     # MLflow experiment comparison UI screenshot
+│   ├── mlflow_dashboard.png     # MLflow experiment comparison UI screenshot
+│   ├── confusion_matrix_*.png   # Per-model count & normalized confusion matrices
+│   ├── roc_curves_comparison.png# Multi-model overlay ROC curves
+│   ├── pr_curves_comparison.png # Multi-model overlay Precision-Recall curves
+│   └── error_analysis_*.png     # False Positive & False Negative pattern plots
 └── models/
     ├── best_model.joblib        # Saved tuned ImbPipeline (Random Forest)
+    ├── pytorch_fraudnet.pt      # Saved PyTorch FraudNet state_dict
     ├── metadata.json            # Optimal threshold (0.61), feature schema & test metrics
-    ├── model_comparison.csv     # Phase 3 model comparison metrics
+    ├── model_comparison_master.csv# Master comparison table across all models
     └── phase4_tuning_results.csv# GridSearchCV candidate leaderboard
 ```
 
@@ -95,30 +113,62 @@ At the optimized `0.61` threshold, FraudShield achieves **93.33% precision** wit
 - **Top Global Drivers (`Mean |SHAP Value|`):** `V14` (`0.0627`), `V12` (`0.0570`), engineered `v12_x_v14` (`0.0552`), `V10` (`0.0503`), `V4` (`0.0493`), `V11` (`0.0416`), `V3` (`0.0353`), `V17` (`0.0316`), engineered `log_amount_x_v14` (`0.0277`), and engineered `v14_x_v17` (`0.0251`).
 - Local SHAP waterfall plots in [notebooks/06_explainability.ipynb](notebooks/06_explainability.ipynb) explain individual True Positive, False Positive, and True Negative decisions for compliance analyst review.
 
+### Phases 8–11: Deep Learning, Unsupervised Baselines, Evaluation Suite & Stacking
+
+| Model | Type | CV / OOF F1 | Test Precision | Test Recall | Test F1 | Test ROC-AUC |
+|---|---|---:|---:|---:|---:|---:|
+| **XGBoost (`t* = 0.94`)** | Supervised | 0.8315 | **0.9600** | 0.7579 | **0.8471** | 0.9649 |
+| **Stacked Ensemble (Passthrough, `t* = 0.31`)** | Ensemble | 0.8450 | 0.9359 | 0.7684 | 0.8439 | 0.9662 |
+| **Majority Voting Ensemble** | Ensemble | — | 0.9467 | 0.7474 | 0.8353 | — |
+| **Random Forest (`t = 0.50` / `t* = 0.61`)** | Supervised | 0.8541 | 0.9221 / 0.9333 | 0.7474 / 0.7368 | 0.8256 / 0.8235 | 0.9486 |
+| **Stacked Ensemble (LR Meta, `t* = 0.73`)** | Ensemble | **0.8641** | 0.9452 | 0.7263 | 0.8214 | **0.9740** |
+| **Simple Average Ensemble** | Ensemble | — | 0.9452 | 0.7263 | 0.8214 | 0.9740 |
+| **PyTorch FraudNet (`t* = 0.99`)** | Supervised | 0.3524 (@0.50) / 0.7873 (OOF opt) | 0.7957 | 0.7789 | 0.7872 | 0.9495 |
+| **LOF (`novelty=True`, `t* = 0.21`)** | Unsupervised | — | 0.6824 | 0.6105 | 0.6444 | 0.9467 |
+| **Logistic Regression (`t* = 0.99`)** | Supervised | 0.0994 (@0.50) | 0.5068 | 0.7895 | 0.6173 | 0.9730 |
+| **Isolation Forest (`t* = 0.74`)** | Unsupervised | — | 0.1954 | 0.3579 | 0.2528 | 0.9407 |
+| **DBSCAN (`3D PCA`, `eps=0.5128`)** | Unsupervised | — | 0.1394 | 0.7789 | 0.2364 | — |
+
+- **Key Analytical Findings:**
+  - **Tree Ensembles vs Deep Learning:** Gradient-boosted/bagged trees (**XGBoost**, **Random Forest**) outperform **PyTorch `FraudNet`** on structured PCA tabular features with `378` minority training examples, while `FraudNet` remains competitive (`0.7872` Test F1) after OOF threshold calibration offsets `pos_weight ≈ 600`.
+  - **Stacking Ensemble:** Pure two-level stacking (`passthrough=False`) achieved the highest **OOF F1 (`0.8641`)** and **Test ROC-AUC (`0.9740`) / PR-AUC (`0.8283`)** with only `4` false positives.
+  - **Unsupervised Baselines:** **LOF** reached `0.6444` Test F1 and `0.9467` ROC-AUC using legitimate-only training data, illustrating how density-based anomaly detectors complement supervised models for zero-day fraud detection.
+
+![ROC Curves Comparison](assets/roc_curves_comparison.png)
+![Precision-Recall Curves Comparison](assets/pr_curves_comparison.png)
+
 ---
 
-## MLflow Experiment Tracking
+## Experiment Tracking (MLflow & Weights & Biases)
 
-All baseline experiments, hyperparameter search runs, model artifacts, evaluation plots, and custom operational metrics are tracked under the MLflow experiment **`fraudshield-model-comparison`**:
+### 1. MLflow (`fraudshield-model-comparison`)
 
-- **Baseline Comparison Runs (3 runs):** `Logistic_Regression_Baseline`, `Random_Forest_Baseline`, and `XGBoost_Baseline` — logging all estimator hyperparameters, `cv_f1_mean`, `cv_f1_std`, `cv_roc_auc`, `test_precision`, `test_recall`, `test_f1`, `test_roc_auc`, `test_pr_auc`, and `training_time_sec`.
-- **Nested `GridSearchCV` Tuning:** Parent run `Random_Forest_GridSearchCV_Tuned` with best hyperparameters + **10 nested child runs** (`rf_grid_rank_01`–`rf_grid_rank_10`) for every grid candidate.
-- **Logged Model & Plot Artifacts:** Final tuned pipeline logged via `mlflow.sklearn.log_model()` (`best_model`), alongside `plots/shap_summary.png`, `plots/confusion_matrix.png`, and `plots/roc_curve.png` via `mlflow.log_artifact()`.
-- **Custom Metrics:** `optimal_threshold` (`0.61`), `false_positive_count` (`5`), and `false_positive_rate` (`0.00008826`).
+All baseline runs, nested `GridSearchCV` tuning candidates, PyTorch `FraudNet`, unsupervised baselines (`Isolation Forest`, `LOF`, `DBSCAN`), and the `Stacked_Ensemble` (`19` total runs) are tracked under **`fraudshield-model-comparison`**:
 
-### Viewing the MLflow UI
+- **Model & Plot Artifacts:** Tuned sklearn pipeline (`mlflow.sklearn.log_model()`), PyTorch model (`mlflow.pytorch.log_model()`), SHAP summary, confusion matrices, ROC/PR overlays, error analysis JSON, and training loss/F1 curves.
+- **Custom Operational Metrics:** `optimal_threshold`, `false_positive_count`, `false_positive_rate`, `eval_tpr`, `eval_tnr`, `eval_fpr`, `eval_fnr`, `eval_ppv`, `eval_npv`, `eval_mae`.
 
-1. Populate the local MLflow tracking store (from the project root):
-   ```bash
-   python -m src.track_experiments
-   ```
-2. Start the MLflow tracking UI:
-   ```bash
-   mlflow ui --host 127.0.0.1 --port 5000
-   ```
-3. Open **http://127.0.0.1:5000** in your browser and select the **`fraudshield-model-comparison`** experiment.
+```bash
+python -m src.track_experiments
+mlflow ui --host 127.0.0.1 --port 5000
+```
+Open **http://127.0.0.1:5000** and select **`fraudshield-model-comparison`**.
 
 ![MLflow Experiment Comparison Dashboard](assets/mlflow_dashboard.png)
+
+### 2. Weights & Biases (`fraudshield-model-comparison`)
+
+`src/wandb_tracker.py` (`WandBTracker` & `log_all_models()`) logs:
+- **GridSearchCV Sweep Group (`gridsearch-rf-sweep`):** All 10 Random Forest hyperparameter candidates.
+- **Per-Epoch PyTorch Convergence:** `train_loss`, `val_loss`, `val_f1`, `val_precision`, `val_recall`, `lr`, and `early_stop_epoch`.
+- **Interactive Dashboard & Artifact Lineage:** `wandb.Table` (`model_comparison`), bar/scatter comparison charts, Phase 10 evaluation plots, versioned `best-fraud-model` artifact (`models/best_model.joblib`, `models/metadata.json`), and the SHA-256 dataset fingerprint of `data/creditcard.csv` (`76274b691b16a6c49d3f159c883398e03ccd6d1ee12d9d8ee38f4b4b98551a89`).
+
+To sync offline W&B runs to your W&B cloud dashboard:
+```bash
+wandb login
+python -m src.wandb_tracker
+wandb sync wandb/offline-run-*
+```
 
 ---
 

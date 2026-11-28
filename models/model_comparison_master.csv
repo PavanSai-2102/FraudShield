@@ -1,0 +1,12 @@
+Model,Type,CV F1,Test Precision,Test Recall,Test F1,Test ROC-AUC
+Random Forest,Supervised,0.8541,0.9221,0.7474,0.8256,0.9486
+XGBoost,Supervised,0.8315,0.8105,0.8105,0.8105,0.9649
+PyTorch FraudNet,Supervised,0.3524,0.7957,0.7789,0.7872,0.9495
+Logistic Regression,Supervised,0.0994,0.0491,0.8737,0.093,0.973
+Isolation Forest,Unsupervised,,0.1954,0.3579,0.2528,0.9407
+LOF,Unsupervised,,0.6824,0.6105,0.6444,0.9467
+DBSCAN,Unsupervised,,0.1394,0.7789,0.2364,
+Stacked Ensemble (LR Meta),Ensemble,0.8641,0.9452,0.7263,0.8214,0.974
+Stacked Ensemble (Passthrough),Ensemble,0.845,0.9359,0.7684,0.8439,0.9662
+Simple Average Ensemble,Ensemble,N/A,0.9452,0.7263,0.8214,0.974
+Majority Voting Ensemble,Ensemble,N/A,0.9467,0.7474,0.8353,N/A
