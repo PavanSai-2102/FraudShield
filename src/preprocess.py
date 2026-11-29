@@ -166,6 +166,23 @@ class FraudFeatureEngineer(BaseEstimator, TransformerMixin):
         return pd.DataFrame(X, columns=BASE_FEATURE_COLUMNS)
 
 
+class FeatureSubsetSelector(BaseEstimator, TransformerMixin):
+    """Selects a fixed subset of named columns from an engineered DataFrame."""
+
+    def __init__(self, selected_features: list[str]) -> None:
+        self.selected_features = selected_features
+
+    def fit(self, X: pd.DataFrame, y: pd.Series | None = None) -> "FeatureSubsetSelector":
+        missing = [col for col in self.selected_features if col not in X.columns]
+        if missing:
+            raise ValueError(f"Missing selected features: {missing}")
+        self.feature_names_out_ = list(self.selected_features)
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        return X[self.selected_features]
+
+
 def split_train_test(
     df: pd.DataFrame,
     test_size: float = 0.2,

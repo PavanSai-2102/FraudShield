@@ -44,7 +44,8 @@ FraudShield/
 │   ├── 08_unsupervised.ipynb    # Phase 9: Isolation Forest, DBSCAN, LOF anomaly baselines
 │   ├── 09_evaluation_suite.ipynb# Phase 10: Unified ModelEvaluator, ROC/PR overlays, FP/FN error analysis
 │   ├── 10_ensemble_stacking.ipynb# Phase 11: Two-level StackedEnsemble (LR meta-learner)
-│   └── 11_wandb_tracking.ipynb  # Phase 12: Weights & Biases tables, curves & artifact lineage
+│   ├── 11_wandb_tracking.ipynb  # Phase 12: Weights & Biases tables, curves & artifact lineage
+│   └── 12_feature_selection.ipynb# Phase 14: SHAP-based feature selection & retraining
 ├── src/
 │   ├── preprocess.py            # Deduplication, FraudFeatureEngineer, scaling, SMOTE helpers
 │   ├── train.py                 # Leak-free CV, GridSearchCV tuning & threshold utilities
@@ -69,6 +70,8 @@ FraudShield/
     ├── best_model.joblib        # Saved tuned ImbPipeline (Random Forest)
     ├── pytorch_fraudnet.pt      # Saved PyTorch FraudNet state_dict
     ├── metadata.json            # Optimal threshold (0.61), feature schema & test metrics
+    ├── shap_feature_importance.csv# Full SHAP feature importance ranking
+    ├── feature_selection_comparison.json# Before vs after SHAP feature selection metrics
     ├── model_comparison_master.csv# Master comparison table across all models
     └── phase4_tuning_results.csv# GridSearchCV candidate leaderboard
 ```
@@ -140,13 +143,24 @@ At the optimized `0.61` threshold, FraudShield achieves **93.33% precision** wit
 ![ROC Curves Comparison](assets/roc_curves_comparison.png)
 ![Precision-Recall Curves Comparison](assets/pr_curves_comparison.png)
 
+### Phase 14: SHAP-Based Feature Selection (`39` → `28` Features)
+
+Using cumulative global SHAP importance (`<= 95%` cutoff in [notebooks/06_explainability.ipynb](notebooks/06_explainability.ipynb)), `28` of `39` features (retaining `8` of `9` engineered features) were selected and retrained with `GridSearchCV` in [notebooks/12_feature_selection.ipynb](notebooks/12_feature_selection.ipynb):
+
+| Feature Set | Features | CV F1 | Test F1 (`@0.50`) | Test F1 (Opt) | Test Precision (Opt) | Test Recall (Opt) | ROC-AUC | Batch Latency |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Full Random Forest (`t*=0.61`) | 39 | **0.8541** | 0.8256 | **0.8235** | **0.9333** | 0.7368 | **0.9486** | 46.63 ms |
+| **SHAP Top-28 (`t*=0.57`)** | **28** | 0.8522 | **0.8276** | 0.8140 | 0.9091 | 0.7368 | 0.9332 | **44.54 ms** |
+
+SHAP-based feature selection reduced dimensionality by `28.2%` (`39` → `28`) and `GridSearchCV` runtime by `22.7%` (`1532.9s` → `1185.0s`), slightly improved default-threshold Test F1 (`0.8256` → `0.8276`), and preserved identical fraud recall (`0.7368`) with minimal impact at the tuned threshold (`0.8235` → `0.8140`).
+
 ---
 
 ## Experiment Tracking (MLflow & Weights & Biases)
 
 ### 1. MLflow (`fraudshield-model-comparison`)
 
-All baseline runs, nested `GridSearchCV` tuning candidates, PyTorch `FraudNet`, unsupervised baselines (`Isolation Forest`, `LOF`, `DBSCAN`), and the `Stacked_Ensemble` (`19` total runs) are tracked under **`fraudshield-model-comparison`**:
+All baseline runs, nested `GridSearchCV` tuning candidates, PyTorch `FraudNet`, unsupervised baselines (`Isolation Forest`, `LOF`, `DBSCAN`), `Stacked_Ensemble`, and `Random_Forest_SHAP_Top_28` (`20` total runs) are tracked under **`fraudshield-model-comparison`**:
 
 - **Model & Plot Artifacts:** Tuned sklearn pipeline (`mlflow.sklearn.log_model()`), PyTorch model (`mlflow.pytorch.log_model()`), SHAP summary, confusion matrices, ROC/PR overlays, error analysis JSON, and training loss/F1 curves.
 - **Custom Operational Metrics:** `optimal_threshold`, `false_positive_count`, `false_positive_rate`, `eval_tpr`, `eval_tnr`, `eval_fpr`, `eval_fnr`, `eval_ppv`, `eval_npv`, `eval_mae`.
