@@ -2,6 +2,7 @@
 
 [![Weights & Biases](https://img.shields.io/badge/Weights_%26_Biases-fraudshield--model--comparison-FFBE00?logo=weightsandbiases&logoColor=black)](https://wandb.ai)
 [![MLflow](https://img.shields.io/badge/MLflow-fraudshield--model--comparison-0194E2?logo=mlflow&logoColor=white)](#experiment-tracking-mlflow--weights--biases)
+[![Live API](https://img.shields.io/badge/Live_API-fraudshield--api-00C853?logo=render&logoColor=white)](https://fraudshield-api.onrender.com/health)
 
 **FraudShield** is an end-to-end machine learning & deep learning fraud detection system that classifies financial transactions as `fraud` or `legitimate`, handles extreme class imbalance (`0.1727%` fraud rate) without data leakage, benchmarks classical supervised, PyTorch MLP, unsupervised anomaly detectors, and stacking ensembles, explains predictions globally and locally with **SHAP**, and serves real-time predictions via **FastAPI** and **Docker**.
 
@@ -28,7 +29,8 @@ Raw CSV (284,807 rows)
 ```text
 FraudShield/
 ├── README.md                    # Project documentation & API usage
-├── requirements.txt             # Python dependencies
+├── render.yaml                  # Render.com Blueprint deployment config
+├── requirements.txt             # Full project Python dependencies
 ├── data/
 │   └── creditcard.csv           # Kaggle Credit Card Fraud Detection dataset (gitignored)
 ├── notebooks/
@@ -55,7 +57,8 @@ FraudShield/
 │   └── wandb_tracker.py         # WandBTracker & artifact versioning
 ├── app/
 │   ├── main.py                  # FastAPI service (/health, /predict, /predict/batch)
-│   └── Dockerfile               # Container image configuration
+│   ├── requirements.txt         # Slim API runtime dependencies for Render/Docker
+│   └── Dockerfile               # Container image configuration (dynamic $PORT)
 ├── assets/
 │   ├── mlflow_dashboard.png     # MLflow experiment comparison UI screenshot
 │   ├── confusion_matrix_*.png   # Per-model count & normalized confusion matrices
@@ -183,6 +186,23 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```bash
 docker build -f app/Dockerfile -t fraudshield-api .
 docker run -p 8000:8000 fraudshield-api
+```
+
+### Option 3: Live API (Render)
+The API is configured for Render's free tier via [render.yaml](render.yaml):
+
+**Base URL:** `https://fraudshield-api.onrender.com`
+
+> **Note:** Render's free tier spins down after 15 minutes of inactivity. The first request after idle may take 30–60 seconds to cold-start.
+
+```bash
+# Health check
+curl https://fraudshield-api.onrender.com/health
+
+# Predict
+curl -X POST https://fraudshield-api.onrender.com/predict \
+  -H "Content-Type: application/json" \
+  -d '{"Time": 74159.0, "V1": -1.548788, "V2": 1.808698, "V3": -0.953509, "V4": 2.213085, "V5": -2.015728, "V6": -0.913457, "V7": -2.356013, "V8": 1.197169, "V9": -1.678374, "V10": -3.53865, "V11": 3.10209, "V12": -3.993373, "V13": -1.937411, "V14": -3.822894, "V15": 0.83097, "V16": -2.475359, "V17": -5.211875, "V18": -0.413872, "V19": 0.933262, "V20": 0.390786, "V21": 0.855138, "V22": 0.774745, "V23": 0.059037, "V24": 0.3432, "V25": -0.468938, "V26": -0.278338, "V27": 0.625922, "V28": 0.395573, "Amount": 76.94}'
 ```
 
 ---

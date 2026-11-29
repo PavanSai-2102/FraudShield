@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: fraudshield-api
+    runtime: docker
+    dockerfilePath: ./app/Dockerfile
+    dockerContext: .
+    repo: https://github.com/PavanSai-2102/FraudShield
+    branch: main
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
