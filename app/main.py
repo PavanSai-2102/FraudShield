@@ -92,6 +92,26 @@ app = FastAPI(
 )
 
 
+@app.api_route("/", methods=["GET", "HEAD"])
+def root() -> dict[str, object]:
+    """Return API overview and discoverable endpoints."""
+    predictor = get_predictor()
+    return {
+        "service": "FraudShield API",
+        "version": "1.0.0",
+        "status": "ok",
+        "model": str(predictor.metadata.get("model_name", "unknown")),
+        "optimal_threshold": predictor.optimal_threshold,
+        "docs": "/docs",
+        "health": "/health",
+        "endpoints": {
+            "health": "GET /health",
+            "predict": "POST /predict",
+            "predict_batch": "POST /predict/batch",
+        },
+    }
+
+
 @app.get("/health")
 def health_check() -> dict[str, str | float]:
     """Return service health and active model metadata."""
